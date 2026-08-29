@@ -1,228 +1,173 @@
-# Build Plan — Live-Service Mobile Game (EA Slingshot SE Intern)
+# Build Plan — "Lane Defense Live" (EA Slingshot SE Intern portfolio project)
 
-A step-by-step plan to build one portfolio project that hits **every** screening
-criterion in the EA Slingshot Studios "Software Engineer Intern" JD:
-game-making, C#, performance (load times + frame rates), RESTful API / live
-service, 3D math, DSA, and use of an agentic AI coding harness.
+One portfolio project that hits **every** screening criterion in the EA
+Slingshot Studios "Software Engineer Intern" JD: game-making, performance
+(load times + frame rates), RESTful API / live service, game math, DSA, and
+use of an agentic AI coding harness.
 
-**Target genre:** lane-defense (Plants-vs-Zombies-style) OR endless runner —
-both are close to EA's mobile portfolio and are achievable solo. This plan uses
-**lane-defense** as the running example; swap freely.
+**Genre:** lane defense (Plants-vs-Zombies-style) — matches EA's mobile portfolio.
 
-**Primary stack:** Unity (2022 LTS) + C# for the client, Node.js/TypeScript +
-SQLite/Postgres for the live-service backend.
-**Lighter alternative (if you don't know Unity):** TypeScript + a canvas engine
-(Phaser or PixiJS) for the client, same backend. Everything below maps 1:1.
+**Stack (chosen deliberately):**
+- **Client:** TypeScript + HTML5 Canvas with a **hand-rolled mini engine**
+  (game loop, object pools, vector math, easing). No Phaser/Unity — building
+  the engine yourself demonstrates deeper fundamentals, and a browser game is
+  instantly demoable via a link. Touch + mouse input → "mobile-style".
+- **Server:** Node.js + TypeScript + Express + SQLite. Hand-rolled HMAC
+  session tokens (no JWT lib) — fewer deps, shows you understand auth.
+- **One origin:** the server statically serves the built game, so there is a
+  single deploy, a single URL, and no CORS complexity.
+- **Optional later:** port the client to Unity/C# to claim the C# bonus. The
+  JD lists C# as *bonus*; "solid programming skills" is the requirement.
 
----
-
-## Milestone 0 — Setup & scaffolding (Day 1)
-
-**Goal:** repo, tooling, and an empty runnable game window.
-
-1. Create a public GitHub repo: `slingshot-liveops-game` (public = recruiters can see it).
-2. Add a top-level `README.md` (title, one-line pitch, GIF placeholder, "How to run").
-3. Install Unity Hub + Unity 2022 LTS; create a 2D (URP) project. Commit `.gitignore` (Unity template).
-4. Set up the backend folder `server/` with Node + TypeScript: `npm init`, `tsconfig`, `express`, `better-sqlite3` (or `pg`), `zod`, `vitest`.
-5. Set up an agentic AI harness (Claude Code / Cursor) in the repo and make your **first** AI-assisted commit. Start a running log at `DEVELOPMENT.md` (see Milestone 8).
-6. **Commit:** `chore: scaffold client + server + tooling`.
-
-**Definition of done:** `npm run dev` starts the server on `:8080` and returns `{ ok: true }` at `GET /health`; Unity opens to an empty scene that builds.
+**Rule zero:** every performance number that reaches your resume must be one
+**you measured**. The tables below contain `TBD` placeholders on purpose —
+never publish unmeasured numbers.
 
 ---
 
-## Milestone 1 — Core game loop, playable (Days 2–4)
+## Milestone 0 — Setup & scaffolding
 
-**Goal:** a genuinely playable prototype. This is the "makes games" bonus.
+1. Public GitHub repo, MIT license, `.gitignore` (node, dist).
+2. Monorepo layout: `game/` (Vite + TS), `server/` (Express + TS), `docs/`.
+3. Tooling: `vitest` + `supertest` (server tests), ESLint/Prettier config.
+4. Start `DEVELOPMENT.md` on day one — the running agentic-AI workflow log
+   (what you delegated, what you reviewed, what you rejected). Finalize in M7.
+5. **DoD:** `GET /health` returns `{ ok: true }`; empty canvas page renders.
 
-1. Scene layout: a grid of lanes (e.g. 5 rows × 9 columns).
-2. **Entities:** Plant/Tower (placed by player), Enemy (walks left along a lane), Projectile.
-3. **Systems (keep them as separate C# classes/MonoBehaviours or a light ECS):**
-   - `SpawnSystem` — spawns enemies on a timer per wave.
-   - `MovementSystem` — moves enemies; moves projectiles.
-   - `CombatSystem` — projectile ↔ enemy collision, damage, death.
-   - `EconomySystem` — currency ("sun") accrues over time; spend to place towers.
-   - `WaveSystem` — sequence of waves; win/lose conditions.
-4. **Input:** touch/click to select a tower type, tap a cell to place.
-5. **UI:** currency counter, tower picker bar, wave indicator, win/lose screen.
-6. **DSA note:** implement the grid as a 2D array; use an object-pool-backed
-   collection for enemies/projectiles (foreshadows Milestone 4). Enemy targeting
-   can use a simple priority (front-most enemy in lane) — mention the data
-   structure choice in the README.
+## Milestone 1 — Core game loop, playable
 
-**Commit checkpoints:** one per system. **DoD:** you can win and lose a match.
+Systems, each a small class (this is the DSA showcase — name the structures):
+- `Grid` — 5×9 2D array of cells; O(1) placement/lookup.
+- `ObjectPool<T>` — generic free-list pool for enemies/projectiles/particles
+  (no allocation in the frame loop, ever — perf by design, measured in M5).
+- `SpawnSystem` / `WaveSystem` — timed waves, win/lose conditions.
+- `CombatSystem` — math-based circle overlap (no physics engine).
+- `EconomySystem` — "sun" currency: passive trickle + generator towers.
+- Towers: **Shooter** (projectiles), **Generator** (economy), **Wall** (tank).
+- Input: tap/click a tower card, tap a cell to place. UI: currency, wave
+  counter, tower bar, game-over/victory screens.
 
----
+**DoD:** a match can be won and lost; runs at 60fps on a laptop.
 
-## Milestone 2 — 3D / game math, made visible (Day 5)
+## Milestone 2 — Game math, made visible
 
-**Goal:** demonstrable math you can point to in an interview (bonus item).
+Implement and document (README "Math" section, with formulas):
+1. **Spring/ease juice** — `easeOutBack` on tower placement, critically-damped
+   spring on coin fly-to-counter.
+2. **Vector collision** — squared-distance circle overlap in `CombatSystem`.
+3. **Intercept targeting** — mortar-style tower that leads moving targets by
+   solving the intercept equation with relative velocity vectors.
+4. **Parallax** — depth-scaled background layers (2.5D feel).
 
-Pick **two** of these and document each in `README.md` under "Math":
+**DoD:** README Math section maps each formula to a file/function.
 
-1. **Projectile trajectory / lead targeting** — compute where a projectile must
-   aim to hit a moving enemy (solve for intercept using relative velocity vectors).
-2. **Easing / spring "juice"** — implement `easeOutBack` or a critically-damped
-   spring for tower placement pop and coin fly-to-counter. Write the formula.
-3. **Vector-based collision** — circle-vs-circle or AABB overlap using dot
-   products / distance math instead of engine colliders for projectiles (also a
-   perf win — ties into Milestone 4).
-4. **2.5D parallax** — layered background scroll using depth-scaled offsets.
+## Milestone 3 — Live-service REST backend
 
-**DoD:** a short "Math" section in the README with the equations and where they're used in code.
-
----
-
-## Milestone 3 — Live-service backend, RESTful API (Days 6–9)
-
-**Goal:** the differentiator. A real REST API the client talks to, mirroring EA
-live services. Covers the "RESTful API" bonus + "Live Service" in the JD.
-
-**Endpoints (version them under `/v1`):**
+Versioned under `/v1`, every body validated with `zod`, JSON error envelope:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/v1/auth/guest` | Create a guest account, return a JWT/session token |
-| `GET`  | `/v1/player/me` | Player profile + progression |
-| `PUT`  | `/v1/player/save` | Cloud-save progress (idempotent, versioned) |
-| `GET`  | `/v1/leaderboard?scope=global&limit=50` | Top scores |
-| `POST` | `/v1/leaderboard/submit` | Submit a run's score (server-validated) |
-| `GET`  | `/v1/config/remote` | Remote config: wave difficulty, prices, event flags |
-| `POST` | `/v1/rewards/daily/claim` | Daily reward, server-enforced cooldown |
+| `POST` | `/v1/auth/guest` | Create guest account → HMAC session token |
+| `GET`  | `/v1/player/me` | Profile + progression |
+| `PUT`  | `/v1/player/save` | Cloud save (idempotent, versioned — reject stale writes) |
+| `GET`  | `/v1/leaderboard` | Top N scores |
+| `POST` | `/v1/leaderboard/submit` | Submit score (server-validated) |
+| `GET`  | `/v1/config/remote` | Remote config: wave difficulty, prices, flags |
+| `POST` | `/v1/rewards/daily/claim` | Daily reward — **UTC server-time** cooldown (never trust client clocks) |
 
-**Implementation steps:**
-1. Data model + migrations: `players`, `saves`, `scores`, `remote_config`.
-2. Validate every request body with `zod`; return proper HTTP status codes + JSON errors.
-3. Auth middleware (JWT). Rate-limit `submit` and `claim`.
-4. **Anti-cheat basics:** server clamps/validates submitted scores (e.g. reject scores exceeding a max-per-second bound). Say this in the README — it signals live-ops maturity.
-5. **Tests:** `vitest` for each endpoint (happy path + one abuse case).
-6. **Docs:** an OpenAPI (`openapi.yaml`) or a `docs/API.md` table. Bonus: Swagger UI.
-7. Dockerfile + `docker-compose.yml` (server + db). Deploy free tier (Render/Fly.io/Railway) so the leaderboard is live.
+Live-ops maturity signals (call these out in the README):
+- **Anti-cheat:** server clamps scores against a max-points-per-second bound
+  derived from game rules; rejects impossible submissions.
+- **Rate limiting** on `submit` and `claim` (in-memory token bucket).
+- **Remote config** means you can tune difficulty without shipping a client —
+  the core live-service idea; demo it.
+- `vitest` tests per endpoint: happy path + one abuse case each.
+- `docs/API.md` reference table (or OpenAPI).
 
-**DoD:** `curl` the running API for auth → save → leaderboard; tests green in CI.
+**DoD:** curl auth → save → leaderboard end-to-end; tests green.
 
----
+## Milestone 4 — Client ↔ server integration
 
-## Milestone 4 — Performance case study (Days 10–12) ⭐ highest signal
+1. Typed API client wrapper: timeout, one retry with backoff, error surface.
+2. Guest login on first launch (token in localStorage); cloud-save after each
+   match; hydrate progression on boot.
+3. **Network off the critical path:** render the menu immediately; resolve
+   auth/config/save in the background (sets up the M5 load-time story).
+4. Leaderboard screen (live data) + score submit on game over; daily-reward
+   popup; remote config applied to wave difficulty at startup.
+5. Server statically serves `game/dist` — single origin, single deploy.
 
-**Goal:** directly answer "reducing load times and improving frame rates."
-This is the rarest thing an intern can show. **Measure, optimize, measure again.**
+**DoD:** fresh browser profile → plays → appears on the live leaderboard.
 
-1. **Instrument first.** Add an on-screen FPS/frame-time overlay and a cold-start
-   timer (app launch → first interactive frame). In Unity use the Profiler +
-   Frame Debugger; in the web version use `performance.now()` + Chrome DevTools.
-2. **Create a stress scene** — e.g. 300 enemies + 500 projectiles — to expose costs.
-3. **Record BEFORE numbers** in `docs/PERFORMANCE.md` (a table).
-4. **Frame-rate optimizations (do 3–4, measure each):**
-   - **Object pooling** for enemies/projectiles (replace Instantiate/Destroy).
-   - **Reduce GC allocations** — no per-frame `new`, cache references, avoid LINQ in hot loops, reuse buffers.
-   - **Draw-call batching / sprite atlasing** to cut render cost.
-   - Replace physics colliders with the math-based overlap from Milestone 2.
-5. **Load-time optimizations (do 2–3, measure each):**
-   - Async/addressable asset loading; lazy-load non-critical assets.
-   - Texture compression / atlas; strip unused assets.
-   - Defer backend calls off the critical path; show UI before network resolves.
-6. **Record AFTER numbers.** Write the table:
+## Milestone 5 — Performance case study ⭐ highest signal
 
-   | Metric | Before | After | Change |
-   |---|---|---|---|
-   | Cold start | 4.2 s | 1.6 s | −62% |
-   | Frame time (stress) | 22 ms | 9 ms | 60 fps |
-   | GC alloc / frame | 180 KB | 8 KB | −95% |
+The JD says "reducing load times and improving frame rates" — answer it with
+a measured before/after. **Instrument → stress → measure → optimize → re-measure.**
 
-7. Add before/after Profiler screenshots to the doc.
+1. In-game overlay: FPS, frame time (avg/p95), pooled-object counts; a
+   cold-start timer (navigation start → first interactive frame).
+2. Stress mode (`?stress=1`): 300+ enemies, 500+ projectiles.
+3. Record BEFORE numbers in `docs/PERFORMANCE.md`.
+4. Frame-rate levers (measure each independently): object pooling on vs off
+   (build a `?pool=0` toggle so the win is demonstrable), zero per-frame
+   allocation (verify with DevTools allocation sampling), sprite atlas /
+   fewer draw operations, math collision vs naive O(n²) pair checks
+   (spatial partitioning by lane → O(n) per lane).
+5. Load-time levers: code-split menu vs gameplay, lazy-load audio/heavy
+   assets, compress assets, keep network requests off the critical path.
+6. AFTER table — real measured values only:
 
-**DoD:** `docs/PERFORMANCE.md` with real before/after numbers + screenshots.
+   | Metric | Before | After |
+   |---|---|---|
+   | Cold start → interactive | TBD | TBD |
+   | Frame time p95 (stress) | TBD | TBD |
+   | Heap alloc / frame | TBD | TBD |
 
----
+**DoD:** `docs/PERFORMANCE.md` with measured numbers + DevTools screenshots.
 
-## Milestone 5 — Client ↔ server integration (Days 13–14)
+## Milestone 6 — Quality: CI, tests, standards
 
-1. C# (or TS) API client wrapper with ret/timeout/retry + typed models.
-2. Guest login on first launch; cloud-save after each match; hydrate on launch.
-3. Leaderboard screen fetching live data; submit score at match end.
-4. Apply **remote config** at startup so wave difficulty/prices are server-tunable
-   (demo it: change a value on the server, restart client, behavior changes).
-5. Daily reward popup wired to the endpoint.
+1. GitHub Actions: typecheck + lint + server tests + game build on push;
+   badge in README.
+2. Unit tests for pure game logic (economy math, wave sequencing, intercept
+   solver, pool reuse) — logic is engine-independent, so it's testable.
+3. Short `CONTRIBUTING.md`-style note on the coding standard you followed.
 
-**DoD:** a fresh install logs in, plays, saves to cloud, and appears on the live leaderboard.
+## Milestone 7 — Presentation & AI-workflow writeup
 
----
+1. **README, skimmable in 60s:** pitch line → gameplay GIF → live demo link →
+   architecture diagram (client ↔ REST ↔ SQLite) → Highlights linking to
+   PERFORMANCE.md / API.md / Math section → run instructions.
+2. `docs/ARCHITECTURE.md` with the diagram and key decisions.
+3. Finalize `DEVELOPMENT.md`: which agentic harness, 3–4 concrete
+   delegations, one case where the AI was wrong and how you caught it
+   (judgment, not dependence). The JD explicitly asks for this; almost no
+   other applicant will address it.
+4. Deploy (Render/Fly/Railway free tier), pin the repo, record the GIF.
 
-## Milestone 6 — Polish, CI, and code quality (Days 15–16)
+## Milestone 8 — Optional stretch (only if time remains)
 
-1. **GitHub Actions CI:** build the server, run tests, run linter/formatter on every push. Add the status badge to the README. (Signals "code reviews / coding standards".)
-2. Add ESLint/Prettier (server) and consistent C# formatting; document the coding standard briefly.
-3. Add 2–3 meaningful game-logic unit tests (wave logic, economy math, collision).
-4. Basic sound + a win/lose polish pass so the demo GIF looks good.
-
-**DoD:** green CI badge; tests pass; repo looks maintained.
-
----
-
-## Milestone 7 — Docs & presentation (Day 17)
-
-The repo *is* your resume evidence. Make it skimmable in 60 seconds.
-
-1. **README** structure:
-   - One-line pitch + animated GIF of gameplay at the top.
-   - "Live demo" (leaderboard/API URL) + "Play/build instructions".
-   - Architecture diagram (client ↔ REST API ↔ DB).
-   - **Highlights:** Performance (link to PERFORMANCE.md), API (link to API.md), Math section.
-   - Tech stack + how to run locally.
-2. Record a 30–60s gameplay GIF/video.
-3. Write `docs/ARCHITECTURE.md` with the diagram.
-4. Pin the repo on your GitHub profile.
+- Unity/C# port of the client → claims the C# bonus line.
+- WebSocket live event ("2× sun weekend") pushed from server.
+- A second leaderboard scope (weekly, reset by server cron).
 
 ---
 
-## Milestone 8 — Agentic AI workflow writeup (ongoing, finalize Day 17)
+## Resume bullets (fill in YOUR measured numbers)
 
-The JD explicitly requires "modern Agentic AI coding harnesses" — **almost no
-other candidate will address this.** Keep `DEVELOPMENT.md` from Day 1:
+- Built a browser-playable lane-defense game in TypeScript on a hand-rolled
+  canvas engine (object pooling, vector math, intercept targeting), backed by
+  a RESTful live-service API (guest auth, versioned cloud saves, anti-cheat
+  leaderboard, remote config, daily rewards).
+- Profiled and optimized performance: cut cold-start **TBD%** and stress-test
+  p95 frame time **TBD→TBD ms** via object pooling, zero per-frame
+  allocation, and critical-path load ordering — documented before/after.
+- Shipped with CI (typecheck/lint/tests), unit-tested game logic, and API
+  docs; drove development with an agentic AI coding harness, reviewing and
+  validating all generated code.
 
-- Which harness you used (Claude Code / Cursor / etc.).
-- 3–4 concrete examples: what you delegated (e.g. "generated the leaderboard
-  endpoint + tests"), how you **reviewed** the output, what you **rejected** and why.
-- One example where the AI was wrong and how you caught it (shows judgment, not dependence).
+## Priority order under time pressure
 
-**DoD:** a one-page, honest writeup of your AI-assisted workflow.
-
----
-
-## Resume bullets this produces
-
-- Built and shipped a Unity/C# mobile lane-defense game with a RESTful live-service backend (guest auth, cloud saves, global leaderboard, remote config, daily rewards); deployed on \[Render/Fly].
-- Profiled and optimized runtime performance: cut cold-start load time **62% (4.2s→1.6s)** and reduced frame time **22ms→9ms (60fps)** via object pooling, async asset loading, and a **95% GC-allocation** reduction.
-- Implemented gameplay with core DSA (spatial grid, object pools) and 3D vector math (intercept targeting, spring easing); added CI, unit tests, and OpenAPI docs.
-- Drove development with an agentic AI coding harness, reviewing and validating all generated code.
-
----
-
-## Priority order if you run out of time
-
-1. **Playable game** (M1) — non-negotiable, it's a game studio.
-2. **Performance case study** (M4) — highest signal, mirrors JD wording.
-3. **REST live-service backend + live leaderboard** (M3) — the differentiator.
-4. Math writeup (M2) + AI workflow doc (M8) — cheap, high-value bonuses.
-5. Polish/CI/docs (M6–M7) — makes it credible.
-
-Everything else is optional. A 3-day version = M1 + object pooling from M4 +
-a hosted leaderboard endpoint + a one-page PERFORMANCE.md is still strong.
-
----
-
-## Timeline summary
-
-| Days | Milestone |
-|---|---|
-| 1 | M0 Setup |
-| 2–4 | M1 Core game loop |
-| 5 | M2 Game math |
-| 6–9 | M3 Live-service REST API |
-| 10–12 | M4 Performance case study ⭐ |
-| 13–14 | M5 Integration |
-| 15–16 | M6 CI + quality |
-| 17 | M7 + M8 Docs & AI writeup |
-
-~2.5 weeks part-time. Compresses to a long weekend using the priority order above.
+1. M1 playable game → 2. M5 performance study → 3. M3+M4 live backend →
+4. M2 math + DEVELOPMENT.md → 5. M6–M7 polish. A weekend version =
+M1 + pooling toggle + measured PERFORMANCE.md + hosted leaderboard.
