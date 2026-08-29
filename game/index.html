@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lane Defense Live</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #10182a; color: #e8edf6;
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; padding: 12px;
+    }
+    #stage { position: relative; width: 960px; max-width: 100%; }
+    canvas { width: 100%; border-radius: 10px; display: block; background: #182338; touch-action: manipulation; }
+    .overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: rgba(12, 17, 30, 0.88); border-radius: 10px; text-align: center;
+    }
+    .hidden { display: none; }
+    h1 { font-size: 34px; letter-spacing: 1px; }
+    .sub { color: #93a3bd; font-size: 14px; max-width: 460px; }
+    button {
+      font: inherit; font-weight: 600; color: #10182a; background: #9bec7f;
+      border: 0; border-radius: 8px; padding: 10px 26px; cursor: pointer;
+    }
+    button.secondary { background: #31435f; color: #e8edf6; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    #hud {
+      display: flex; gap: 16px; align-items: center; width: 960px; max-width: 100%;
+      padding: 8px 4px; font-size: 15px;
+    }
+    #sun { color: #ffd94d; font-weight: 700; min-width: 90px; }
+    #wave { color: #93a3bd; }
+    #towerbar { display: flex; gap: 8px; margin-left: auto; }
+    .card {
+      border: 2px solid #31435f; background: #1b2740; border-radius: 8px;
+      padding: 6px 10px; cursor: pointer; text-align: center; font-size: 12px; user-select: none;
+    }
+    .card.sel { border-color: #9bec7f; }
+    .card.broke { opacity: 0.45; }
+    .card b { display: block; font-size: 13px; }
+    #lb { list-style: none; padding: 0; font-size: 14px; min-width: 280px; }
+    #lb li { display: flex; justify-content: space-between; gap: 18px; padding: 3px 0; color: #c6d2e6; }
+    #banner { color: #ffd94d; font-size: 13px; }
+    #msg { min-height: 18px; font-size: 13px; color: #93a3bd; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <span id="sun">☀ 0</span>
+    <span id="wave"></span>
+    <div id="towerbar"></div>
+  </div>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="menu" class="overlay">
+      <h1>Lane Defense Live</h1>
+      <p class="sub">Place towers, survive the waves. A live-service demo: cloud saves,
+        global leaderboard, remote-config difficulty — all served by a REST API.</p>
+      <p id="banner"></p>
+      <button id="play">Play</button>
+      <button id="daily" class="secondary">Claim daily reward</button>
+      <p id="msg"></p>
+      <ul id="lb"></ul>
+    </div>
+    <div id="gameover" class="overlay hidden">
+      <h1 id="go-title"></h1>
+      <p id="go-score" class="sub"></p>
+      <p id="go-rank" class="sub"></p>
+      <button id="again">Play again</button>
+      <button id="tomenu" class="secondary">Menu</button>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
